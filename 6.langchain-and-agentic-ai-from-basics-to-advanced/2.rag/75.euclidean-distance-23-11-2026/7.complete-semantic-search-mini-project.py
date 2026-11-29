@@ -22,7 +22,9 @@ from langchain_text_splitters import (
 
 from langchain_openai import OpenAIEmbeddings
 # STEP 1 — LOAD ENVIRONMENT VARIABLES
-load_dotenv()
+
+#load_dotenv()
+
 # STEP 2 — CREATE KNOWLEDGE BASE
 documents = [
     Document(
@@ -133,7 +135,7 @@ def cosine_similarity(a, b):
         )
     return dot_product / (
             magnitude_a * magnitude_b
-)
+    )
 
 # STEP 7 — SEMANTIC SEARCH FUNCTION
 def semantic_search(question, top_k=3):
@@ -149,12 +151,12 @@ def semantic_search(question, top_k=3):
             query_vector,
             vector
         )
-    results.append({
-        "chunk_id": index,
-        "text": chunk.page_content,
-        "metadata": chunk.metadata,
-        "score": score
-    })
+        results.append({
+            "chunk_id": index,
+            "text": chunk.page_content,
+            "metadata": chunk.metadata,
+            "score": score
+        })
     ranked_results = sorted(
         results,
         key=lambda item: item["score"],
