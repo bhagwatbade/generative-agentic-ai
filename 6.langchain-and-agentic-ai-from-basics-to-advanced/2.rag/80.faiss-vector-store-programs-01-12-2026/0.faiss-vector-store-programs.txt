@@ -1,0 +1,667 @@
+Program 1 — Creating Your First Native FAISS Index
+Requirement: Create a FAISS index, insert three sample vectors and identify the nearest two vectors for a query.
+API key required? No.
+What we will learn: IndexFlatL2, add(), search(), dimensions, distances and vector positions.
+# ========================================
+# MODULE 12 — DAY 2
+# PROGRAM 1 — FIRST FAISS INDEX
+# ========================================
+
+import faiss
+import numpy as np
+
+
+# ========================================
+# STEP 1 — CREATE SAMPLE VECTORS
+# ========================================
+
+vectors = np.array(
+    [
+        [1.0, 0.0],
+        [0.0, 1.0],
+        [0.8, 0.2]
+    ],
+    dtype="float32"
+)
+
+
+# ========================================
+# STEP 2 — CHECK DIMENSIONS
+# ========================================
+
+dimensions = vectors.shape[1]
+
+
+# ========================================
+# STEP 3 — CREATE FAISS INDEX
+# ========================================
+
+index = faiss.IndexFlatL2(
+    dimensions
+)
+
+
+# ========================================
+# STEP 4 — ADD VECTORS
+# ========================================
+
+index.add(vectors)
+
+
+# ========================================
+# STEP 5 — CREATE QUERY VECTOR
+# ========================================
+
+query = np.array(
+    [
+        [1.0, 0.0]
+    ],
+    dtype="float32"
+)
+
+
+# ========================================
+# STEP 6 — SEARCH
+# ========================================
+
+distances, indices = index.search(
+    query,
+    k=2
+)
+
+
+# ========================================
+# STEP 7 — DISPLAY RESULTS
+# ========================================
+
+print("Vector Dimensions:", index.d)
+print("Total Stored Vectors:", index.ntotal)
+
+print("\nNearest Vector Positions:")
+print(indices)
+
+print("\nSquared L2 Distances:")
+print(np.round(distances, 4))
+
+------------------------------------------------------------------
+
+
+
+
+
+
+
+Program 2 — Create Your First LangChain FAISS Vector Store Using from_texts()
+Requirement: Create a FAISS vector store from three text strings.
+Main concept: FAISS.from_texts()
+
+from dotenv import load_dotenv
+
+from langchain_openai import OpenAIEmbeddings
+
+from langchain_community.vectorstores import FAISS
+
+
+# ========================================
+# STEP 1 — LOAD ENVIRONMENT VARIABLES
+# ========================================
+
+load_dotenv()
+
+
+# ========================================
+# STEP 2 — CREATE TEXTS
+# ========================================
+
+texts = [
+    "Python is a popular programming language.",
+    "Java is used for enterprise applications.",
+    "LangChain helps developers build AI applications."
+]
+
+
+# ========================================
+# STEP 3 — CREATE EMBEDDING MODEL
+# ========================================
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+
+# ========================================
+# STEP 4 — CREATE FAISS VECTOR STORE
+# ========================================
+
+vector_store = FAISS.from_texts(
+    texts=texts,
+    embedding=embeddings
+)
+
+
+# ========================================
+# STEP 5 — DISPLAY RESULTS
+# ========================================
+
+print("Vector Store Type:")
+print(type(vector_store)) 
+
+print("\nTotal Input Texts:")
+print(len(texts)) 
+
+print("\nTotal Indexed Vectors:")
+print(vector_store.index.ntotal)
+
+print("\nVector Dimensions:")
+print(vector_store.index.d)
+-------------------------------------------
+Extra Notes:
+
+print(vector_store.index_to_docstore_id) # {0: 'python_001', 1: 'java_001', 2: 'ai_001'}
+
+document_id = (
+        vector_store.index_to_docstore_id[position]
+    )
+
+    document = vector_store.docstore.search(
+        document_id
+    )
+ 
+ Program 3 — Create FAISS Vector Store with Text and Metadata
+Friends, Program 2 worked successfully.
+But I have one question.
+Suppose we have three course descriptions.
+Can we also maintain each course's name and source?
+Yes.
+We can provide metadata.
+Requirement: Create a FAISS store from text strings and metadata.
+Main concept: metadatas parameter.
+# ========================================
+# MODULE 12 — DAY 2
+# PROGRAM 3 — FAISS WITH METADATA
+# ========================================
+ 
+from dotenv import load_dotenv
+
+from langchain_openai import OpenAIEmbeddings
+
+from langchain_community.vectorstores import FAISS
+
+
+# ========================================
+# STEP 1 — LOAD ENVIRONMENT
+# ========================================
+
+load_dotenv()
+
+
+# ========================================
+# STEP 2 — CREATE TEXTS
+# ========================================
+
+texts = [
+    "Python is used for automation and data analysis.",
+    "Java is used for enterprise software development.",
+    "LangChain is used to build LLM applications."
+]
+
+
+# ========================================
+# STEP 3 — CREATE METADATA
+# ========================================
+
+metadatas = [
+    {
+        "course": "Python",
+        "source": "python.txt"
+    },
+    {
+        "course": "Java",
+        "source": "java.txt"
+    },
+    {
+        "course": "Generative AI",
+        "source": "langchain.txt"
+    }
+]
+
+
+# ========================================
+# STEP 4 — CREATE DOCUMENT IDS
+# ========================================
+
+ids = [
+    "python_001",
+    "java_001",
+    "ai_001"
+]
+
+
+# ========================================
+# STEP 5 — CREATE EMBEDDING MODEL
+# ========================================
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+
+# ========================================
+# STEP 6 — CREATE FAISS STORE
+# ========================================
+
+vector_store = FAISS.from_texts(
+    texts=texts,
+    embedding=embeddings,
+    metadatas=metadatas,
+    ids=ids
+)
+
+print(vector_store.index_to_docstore_id)
+# ========================================
+# STEP 7 — DISPLAY DOCUMENT RECORDS
+# ========================================
+
+print("Total Indexed Vectors:")
+print(vector_store.index.ntotal) 
+
+
+for position in range(vector_store.index.ntotal):
+
+    document_id = (
+        vector_store.index_to_docstore_id[position]
+    )
+
+    document = vector_store.docstore.search(
+        document_id
+    )
+
+    print("\nFAISS Position:", position)
+
+    print("Document ID:", document_id)
+
+    print("Text:", document.page_content)
+
+    print("Metadata:", document.metadata)
+
+ ======================================
+ Program 4 — Create FAISS Vector Store Using from_documents()
+Friends, this is one of today's most important programs.
+Until now, we supplied text strings directly.
+But remember Module 9?
+We worked with LangChain Document objects.
+A Document can contain:
+page_content
+metadata
+Can we directly create a FAISS vector store from Document objects?
+Yes.
+LangChain provides:
+FAISS.from_documents()
+Requirement: Create three LangChain Documents and build a FAISS vector store from them.
+
+
+# ========================================
+# MODULE 12 — DAY 2
+# PROGRAM 4 — FAISS FROM DOCUMENTS
+# ========================================
+
+from dotenv import load_dotenv
+
+from langchain_core.documents import Document
+
+from langchain_openai import OpenAIEmbeddings
+
+from langchain_community.vectorstores import FAISS
+
+
+# ========================================
+# STEP 1 — LOAD ENVIRONMENT
+# ========================================
+
+load_dotenv()
+
+
+# ========================================
+# STEP 2 — CREATE DOCUMENTS
+# ========================================
+
+documents = [
+
+    Document(
+        page_content=(
+            "Python is used for automation, "
+            "web development and data science."
+        ),
+        metadata={
+            "source": "python_course.txt",
+            "course": "Python"
+        }
+    ),
+
+    Document(
+        page_content=(
+            "Java is used for enterprise "
+            "applications and backend development."
+        ),
+        metadata={
+            "source": "java_course.txt",
+            "course": "Java"
+        }
+    ),
+
+    Document(
+        page_content=(
+            "LangChain helps developers build "
+            "applications powered by LLMs."
+        ),
+        metadata={
+            "source": "ai_course.txt",
+            "course": "Generative AI"
+        }
+    )
+
+]
+
+
+# ========================================
+# STEP 3 — CREATE EMBEDDING MODEL
+# ========================================
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+
+# ========================================
+# STEP 4 — CREATE FAISS STORE
+# ========================================
+
+vector_store = FAISS.from_documents(
+    documents=documents,
+    embedding=embeddings
+)
+
+
+# ========================================
+# STEP 5 — DISPLAY INFORMATION
+# ========================================
+
+print("Total Documents:", len(documents))
+
+print(
+    "Total Indexed Vectors:",
+    vector_store.index.ntotal
+)
+
+print(
+    "Vector Dimensions:",
+    vector_store.index.d
+)
+
+
+for position in range(vector_store.index.ntotal):
+
+    doc_id = (
+        vector_store.index_to_docstore_id[position]
+    )
+
+    stored_doc = vector_store.docstore.search(
+        doc_id
+    )
+
+    print(f"\nDocument {position + 1}")
+
+    print("Text:", stored_doc.page_content)
+
+    print("Metadata:", stored_doc.metadata)
+=================================================
+Extra Notes:
+------------
+print("FAISS Index Type:")
+print(type(vector_store.index).__name__) #IndexFlatL2
+print("\nDocument Store Type:")
+print(type(vector_store.docstore).__name__) #InMemoryDocstore
+------------------------
+
+Program 5 — Understand FAISS Internal Components
+Friends, now let us understand something very important.
+When we create:
+vector_store = FAISS.from_documents(...)
+What actually exists inside the resulting object?
+This program will help us inspect the main components.
+Requirement: Observe the FAISS index, document store and index-to-document-ID mapping.
+# ========================================
+# MODULE 12 — DAY 2
+# PROGRAM 5 — FAISS INTERNAL COMPONENTS
+# ========================================
+
+from dotenv import load_dotenv
+
+from langchain_core.documents import Document
+
+from langchain_openai import OpenAIEmbeddings
+
+from langchain_community.vectorstores import FAISS
+
+
+# ========================================
+# STEP 1 — LOAD ENVIRONMENT
+# ========================================
+
+load_dotenv()
+
+
+# ========================================
+# STEP 2 — CREATE DOCUMENTS
+# ========================================
+
+documents = [
+    Document(
+        page_content="Python supports automation.",
+        metadata={"course": "Python"}
+    ),
+
+    Document(
+        page_content="Java supports enterprise apps.",
+        metadata={"course": "Java"}
+    ),
+
+    Document(
+        page_content="LangChain supports LLM apps.",
+        metadata={"course": "AI"}
+    )
+]
+
+
+# ========================================
+# STEP 3 — CREATE EMBEDDING MODEL
+# ========================================
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+
+# ========================================
+# STEP 4 — CREATE FAISS VECTOR STORE
+# ========================================
+
+vector_store = FAISS.from_documents(
+    documents=documents,
+    embedding=embeddings
+)
+
+
+# ========================================
+# STEP 5 — INSPECT INDEX
+# ========================================
+
+print("FAISS Index Type:")
+print(type(vector_store.index).__name__)
+
+print("\nTotal Indexed Vectors:")
+print(vector_store.index.ntotal)
+
+print("\nVector Dimensions:")
+print(vector_store.index.d)
+
+
+# ========================================
+# STEP 6 — INSPECT DOCSTORE
+# ========================================
+
+print("\nDocument Store Type:")
+print(type(vector_store.docstore).__name__)
+
+
+# ========================================
+# STEP 7 — INSPECT ID MAPPING
+# ========================================
+
+print("\nIndex Position to Document Mapping")
+
+for position, doc_id in (
+    vector_store.index_to_docstore_id.items()
+):
+
+    document = vector_store.docstore.search(
+        doc_id
+    )
+
+    print("\nFAISS Position:", position)
+
+    print("Document ID:", doc_id)
+
+    print("Text:", document.page_content)
+
+    print("Metadata:", document.metadata)
+---------------------------
+Program 6 — First Similarity Search Using LangChain FAISS
+Friends, until now we created the FAISS vector store.
+But why are we creating it?
+To search information.
+Now we will perform our first search.
+Requirement: Store course descriptions and retrieve the two most relevant documents for a student enquiry.
+# ========================================
+# MODULE 12 — DAY 2
+# PROGRAM 6 — FIRST FAISS SIMILARITY SEARCH
+# ========================================
+
+from dotenv import load_dotenv
+
+from langchain_core.documents import Document
+
+from langchain_openai import OpenAIEmbeddings
+
+from langchain_community.vectorstores import FAISS
+
+
+# ========================================
+# STEP 1 — LOAD ENVIRONMENT
+# ========================================
+
+load_dotenv()
+
+
+# ========================================
+# STEP 2 — CREATE COURSE DOCUMENTS
+# ========================================
+
+documents = [
+
+    Document(
+        page_content=(
+            "Python is useful for automation "
+            "and data science."
+        ),
+        metadata={"course": "Python"}
+    ),
+
+    Document(
+        page_content=(
+            "Java is useful for enterprise "
+            "software development."
+        ),
+        metadata={"course": "Java"}
+    ),
+
+    Document(
+        page_content=(
+            "LangChain helps developers build "
+            "LLM applications and AI assistants."
+        ),
+        metadata={"course": "LangChain"}
+    ),
+
+    Document(
+        page_content=(
+            "AWS provides cloud computing "
+            "services and infrastructure."
+        ),
+        metadata={"course": "AWS"}
+    )
+
+]
+
+
+# ========================================
+# STEP 3 — CREATE EMBEDDING MODEL
+# ========================================
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+
+# ========================================
+# STEP 4 — CREATE FAISS VECTOR STORE
+# ========================================
+
+vector_store = FAISS.from_documents(
+    documents=documents,
+    embedding=embeddings
+)
+
+
+# ========================================
+# STEP 5 — USER QUESTION
+# ========================================
+
+query = (
+    "Which technology helps developers "
+    "create AI assistants using LLMs?"
+)
+
+
+# ========================================
+# STEP 6 — SEARCH
+# ========================================
+
+results = vector_store.similarity_search(
+    query,
+    k=2
+)
+
+
+# ========================================
+# STEP 7 — DISPLAY RESULTS
+# ========================================
+
+print("User Question:")
+print(query)
+
+print("\nRetrieved Documents:")
+print(len(results))
+
+
+for index, document in enumerate(
+    results,
+    start=1
+):
+
+    print(f"\nRESULT {index}")
+
+    print("Text:", document.page_content)
+
+    print("Metadata:", document.metadata)
+

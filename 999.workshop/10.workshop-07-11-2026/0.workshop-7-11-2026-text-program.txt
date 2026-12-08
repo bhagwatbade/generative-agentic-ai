@@ -1,0 +1,522 @@
+DURGASOFT - AI with Durga Sir
+Top 15 GenAI & LangChain Interview Questions
+12 Python Programs + 1 Bonus Demo
+Copy only the code between CODE START and CODE END into a separate .py file.
+
+Each program is independent. Copy the code into a separate Python file and run it.
+
+
+ONE-TIME SETUP
+Install the required packages in your terminal:
+
+pip install -U langchain langchain-openai
+pip install -U langchain-community
+pip install -U langchain-text-splitters
+pip install -U python-dotenv tiktoken
+
+Create a .env file in your working directory:
+
+OPENAI_API_KEY=your_actual_api_key
+
+Keep the .env file private and exclude it from Git. Never share your API key.
+
+Model: gpt-4o-mini for chat examples; text-embedding-3-small for embeddings.
+
+Execution note: API programs need internet, a valid API key, model access and API credits. Outputs from AI may vary. Code syntax checked; dependencies and live API calls not executed here.
+
+Q1, Q3 and Q4 are explained conceptually in the interview workshop.
+
+
+========================================================================
+Program 1 | Q2: Tokens & Temperature
+========================================================================
+
+Objective: Count tokens and observe randomness.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+import tiktoken
+
+load_dotenv()
+text = "I love Python programming"
+encoder = tiktoken.encoding_for_model(
+    "gpt-4o-mini"
+)
+tokens = encoder.encode(text)
+print("Tokens:", tokens)
+print("Token Count:", len(tokens))
+
+for t in [0, 1.5]:
+    llm = ChatOpenAI(
+        model="gpt-4o-mini", temperature=t
+    )
+    print(t, llm.invoke(
+        "Suggest a name for an AI company"
+    ).content)
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+Token Count: 4 (illustrative)
+0.0 ... company name ...
+1.5 ... company name ...
+
+Key learning: Tokens are units of text. Context window is token capacity. Temperature influences randomness; different answers are not guaranteed.
+
+
+========================================================================
+Program 2 | Q5: Environment Variables
+========================================================================
+
+Objective: Read the API key securely.
+
+No API key required.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+api_key = os.getenv("OPENAI_API_KEY")
+
+if api_key:
+    print("API Key Loaded Successfully")
+else:
+    print("API Key Not Found")
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+API Key Loaded Successfully
+
+Key learning: Never hardcode or print confidential API keys.
+
+Note: This checks whether a key exists, not whether it is valid.
+
+
+========================================================================
+Program 3 | Q6: Message Types
+========================================================================
+
+Objective: Demonstrate SystemMessage, HumanMessage and AIMessage.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import (
+    SystemMessage, HumanMessage
+)
+
+load_dotenv()
+llm = ChatOpenAI(model="gpt-4o-mini")
+messages = [
+    SystemMessage("You are a Java trainer"),
+    HumanMessage("Explain Java in one line")
+]
+response = llm.invoke(messages)
+print(type(messages[0]).__name__)
+print(type(messages[1]).__name__)
+print(type(response).__name__)
+print(response.content)
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+SystemMessage
+HumanMessage
+AIMessage
+Java is a programming language. (sample)
+
+Key learning: Every message has a specific role and responsibility. ToolMessage represents a tool result.
+
+
+========================================================================
+Program 4 | Q7: invoke(), batch(), stream()
+========================================================================
+
+Objective: Use the same model in three different ways.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+
+load_dotenv()
+llm = ChatOpenAI(model="gpt-4o-mini")
+
+# invoke()
+response = llm.invoke("Capital of India?")
+print(response.content)
+
+# batch()
+responses = llm.batch([
+    "Capital of Japan?", "Capital of France?"
+])
+for response in responses:
+    print(response.content)
+
+# stream()
+for chunk in llm.stream(
+    "Explain Python in one line"
+):
+    print(chunk.content, end="", flush=True)
+print()
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+New Delhi / Tokyo / Paris
+Python explanation appears progressively.
+
+Key learning: invoke(): one input; batch(): multiple inputs; stream(): incremental output.
+
+
+========================================================================
+Program 5 | Q8: Prompt Templates
+========================================================================
+
+Objective: Compare string-based and message-based prompts.
+
+No API key required.
+
+# ---------------- CODE START ----------------
+from langchain_core.prompts import (
+    PromptTemplate, ChatPromptTemplate
+)
+
+prompt1 = PromptTemplate.from_template(
+    "Explain {topic} in one line"
+)
+print(prompt1.invoke({"topic": "Java"}))
+
+prompt2 = ChatPromptTemplate.from_messages([
+    ("system", "You are a trainer"),
+    ("human", "Explain {topic} in one line")
+])
+print(prompt2.invoke({"topic": "Java"}))
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+text='Explain Java in one line'
+messages=[SystemMessage(...),
+          HumanMessage(...)]
+
+Key learning: PromptTemplate returns StringPromptValue; ChatPromptTemplate returns ChatPromptValue.
+
+
+========================================================================
+Program 6 | Q9: Output Parsers
+========================================================================
+
+Objective: Convert one AI response into three output types.
+
+No API key required.
+
+# ---------------- CODE START ----------------
+from langchain_core.messages import AIMessage
+from langchain_core.output_parsers import (
+    StrOutputParser, JsonOutputParser,
+    PydanticOutputParser
+)
+from pydantic import BaseModel
+
+class Student(BaseModel):
+    name: str
+    age: int
+
+response = AIMessage(
+    content='{"name": "Ravi", "age": 22}'
+)
+result1 = StrOutputParser().invoke(response)
+result2 = JsonOutputParser().invoke(response)
+result3 = PydanticOutputParser(
+    pydantic_object=Student
+).invoke(response)
+print(result1, type(result1))
+print(result2, type(result2))
+print(result3, type(result3))
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+{"name": "Ravi", "age": 22} <class 'str'>
+{'name': 'Ravi', 'age': 22} <class 'dict'>
+name='Ravi' age=22 <class '__main__.Student'>
+
+Key learning: Same input, different output formats. Pydantic also validates the data.
+
+
+========================================================================
+Bonus | Q9: Structured Output
+========================================================================
+
+Objective: Request a schema-based response from a model.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
+
+load_dotenv()
+
+class Student(BaseModel):
+    name: str
+    age: int
+
+llm = ChatOpenAI(model="gpt-4o-mini")
+model = llm.with_structured_output(Student)
+result = model.invoke("Ravi is 22 years old")
+
+print(result)
+print(result.name)
+print(result.age)
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+name='Ravi' age=22
+Ravi
+22
+
+Key learning: Structured output returns data in a predefined schema, useful for application integration.
+
+
+========================================================================
+Program 7 | Q10: LCEL & Pipe Operator
+========================================================================
+
+Objective: Connect a prompt, model and parser.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import (
+    PromptTemplate
+)
+from langchain_core.output_parsers import (
+    StrOutputParser
+)
+
+load_dotenv()
+prompt = PromptTemplate.from_template(
+    "Explain {topic} in one line"
+)
+llm = ChatOpenAI(model="gpt-4o-mini")
+parser = StrOutputParser()
+chain = prompt | llm | parser
+
+print(type(chain).__name__)
+print(chain.invoke({"topic": "Python"}))
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+RunnableSequence
+Python is a high-level language. (sample)
+
+Key learning: The output of one component becomes the input to the next: Dictionary -> PromptValue -> AIMessage -> String.
+
+
+========================================================================
+Program 8 | Q11: Different Runnables
+========================================================================
+
+Objective: Demonstrate sequence, parallel, passthrough and lambda.
+
+No API key required.
+
+# ---------------- CODE START ----------------
+from langchain_core.runnables import (
+    RunnableLambda, RunnableParallel,
+    RunnablePassthrough
+)
+
+square = RunnableLambda(lambda x: x*x)
+cube = RunnableLambda(lambda x: x*x*x)
+
+# RunnableSequence
+sequence = square | cube
+print(sequence.invoke(2))
+
+# RunnableParallel
+parallel = RunnableParallel(
+    original=RunnablePassthrough(),
+    square=square,
+    cube=cube
+)
+print(parallel.invoke(2))
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+64
+{'original': 2, 'square': 4, 'cube': 8}
+
+Key learning: Sequence: one after another (2 -> 4 -> 64). Parallel: same input to multiple tasks. Passthrough preserves input. Lambda wraps a Python function.
+
+
+========================================================================
+Program 9 | Q12: Conversation Memory
+========================================================================
+
+Objective: Compare responses with and without history.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import (
+    HumanMessage
+)
+
+load_dotenv()
+llm = ChatOpenAI(model="gpt-4o-mini")
+
+# Without conversation history
+llm.invoke("My name is Ravi")
+response = llm.invoke("What is my name?")
+print("Without History:", response.content)
+
+# With conversation history
+history = [HumanMessage("My name is Ravi")]
+history.append(llm.invoke(history))
+history.append(
+    HumanMessage("What is my name?")
+)
+response = llm.invoke(history)
+print("With History:", response.content)
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+Without History: I don't know your name.
+With History: Your name is Ravi.
+
+Key learning: Independent LLM calls generally do not remember previous conversations. Maintain and supply history. This demo uses manual history.
+
+
+========================================================================
+Program 10 | Q13: Document Loaders
+========================================================================
+
+Objective: Load a text file and inspect the Document object.
+
+No API key required.
+
+# ---------------- CODE START ----------------
+from pathlib import Path
+from langchain_community.document_loaders \
+    import TextLoader
+
+# Create a sample file
+Path("interview_demo.txt").write_text(
+    "Python supports automation.",
+    encoding="utf-8"
+)
+loader = TextLoader(
+    "interview_demo.txt", encoding="utf-8"
+)
+documents = loader.load()
+doc = documents[0]
+
+print(type(doc).__name__)
+print(doc.page_content)
+print(doc.metadata)
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+Document
+Python supports automation.
+{'source': 'interview_demo.txt'}
+
+Key learning: page_content contains actual information; metadata contains additional information.
+
+Note: Creates or overwrites interview_demo.txt in the working directory.
+
+
+========================================================================
+Program 11 | Q14: Text Splitting
+========================================================================
+
+Objective: Observe chunk size and chunk overlap.
+
+No API key required.
+
+# ---------------- CODE START ----------------
+from langchain_text_splitters import (
+    RecursiveCharacterTextSplitter
+)
+
+text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=10,
+    chunk_overlap=3
+)
+chunks = splitter.split_text(text)
+
+for chunk in chunks:
+    print(chunk)
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+ABCDEFGHIJ
+HIJKLMNOPQ
+OPQRSTUVWX
+VWXYZ
+
+Key learning: Chunk overlap preserves continuity. Here HIJ, OPQ and VWX repeat between chunks. Actual overlap depends on separators and text.
+
+
+========================================================================
+Program 12 | Q15: Embeddings & Similarity
+========================================================================
+
+Objective: Convert text to vectors and compare cosine similarity.
+
+# ---------------- CODE START ----------------
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from math import sqrt
+
+load_dotenv()
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+query = embeddings.embed_query("I love Python")
+documents = [
+    "I like Python programming",
+    "Today is very hot"
+]
+vectors = embeddings.embed_documents(documents)
+print("Dimensions:", len(query))
+
+for text, vector in zip(documents, vectors):
+    similarity = sum(
+        a*b for a, b in zip(query, vector)
+    ) / (sqrt(sum(a*a for a in query)) *
+         sqrt(sum(b*b for b in vector)))
+    print(text, round(similarity, 4))
+# ----------------- CODE END -----------------
+
+
+
+EXPECTED OUTPUT / OBSERVATION
+Dimensions: 1536
+I like Python programming  (higher score)
+Today is very hot          (lower score)
+
+Key learning: embed_query(): one text. embed_documents(): multiple texts. Cosine similarity compares vector directions. Scores vary.
