@@ -1,0 +1,1600 @@
+================================================================================
+         AI WITH DURGA SIR — DURGASOFT
+         MODULE 12 — VECTOR STORES (FAISS)
+         COMPLETE PROGRAMS REFERENCE
+         Total Programs: 33
+================================================================================
+
+  DAY 2  : Programs  1 –  7   (FAISS Fundamentals)
+  DAY 3  : Programs  8 – 14   (Similarity Search & Operations)
+  DAY 4A : Programs 15 – 18   (Document Update Operations)
+  DAY 4B : Programs 19 – 33   (Advanced Metadata Filtering)
+
+================================================================================
+                       DAY 2 — FAISS FUNDAMENTALS
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+Program-1: Native FAISS Index — First Steps
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Create a native FAISS index directly (no API key required).
+  Learn IndexFlatL2, add(), search(), distances and vector positions.
+  Understand what FAISS returns: positions (not text), squared L2 distances.
+
+Installation:
+  pip install faiss-cpu numpy
+
+Code:
+  import faiss
+  import numpy as np
+
+  # STEP 1 — Create sample vectors
+  vectors = np.array(
+      [
+          [1.0, 0.0],
+          [0.0, 1.0],
+          [0.8, 0.2]
+      ],
+      dtype="float32"
+  )
+
+  # STEP 2 — Detect dimensions
+  dimensions = vectors.shape[1]   # → 2
+
+  # STEP 3 — Create FAISS index
+  index = faiss.IndexFlatL2(dimensions)
+
+  # STEP 4 — Add vectors to index
+  index.add(vectors)
+
+  # STEP 5 — Create a query vector
+  query = np.array([[1.0, 0.0]], dtype="float32")
+
+  # STEP 6 — Search for nearest 2 vectors
+  distances, indices = index.search(query, k=2)
+
+  # STEP 7 — Display results
+  print("Vector Dimensions :", index.d)
+  print("Total Stored      :", index.ntotal)
+  print("Nearest Positions :", indices)
+  print("Squared L2 Dist   :", np.round(distances, 4))
+
+Sample Output:
+  Vector Dimensions : 2
+  Total Stored      : 3
+  Nearest Positions : [[0 2]]
+  Squared L2 Dist   : [[0.   0.08]]
+
+  Explanation:
+    Position 0 → distance 0.0  (identical to query vector [1.0, 0.0])
+    Position 2 → distance 0.08 (closest after position 0)
+    Position 1 → NOT returned  (distance 2.0, furthest)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-2: Create FAISS Vector Store from Texts (from_texts)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Create a LangChain FAISS vector store from plain text strings.
+  Uses FAISS.from_texts() which automatically embeds the texts
+  using the provided OpenAI embedding model.
+  API Key required: Yes
+
+Installation:
+  pip install faiss-cpu langchain-community langchain-openai python-dotenv
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  # STEP 1 — Load environment variables (.env file)
+  load_dotenv()
+
+  # STEP 2 — Create text strings
+  texts = [
+      "Python is a popular programming language.",
+      "Java is used for enterprise applications.",
+      "LangChain helps developers build AI applications.",
+  ]
+
+  # STEP 3 — Create embedding model
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  # STEP 4 — Create FAISS vector store (embeds texts internally)
+  vector_store = FAISS.from_texts(texts=texts, embedding=embeddings)
+
+  # STEP 5 — Inspect the store
+  print("Type         :", type(vector_store))
+  print("Total Vectors:", vector_store.index.ntotal)
+  print("Dimensions   :", vector_store.index.d)
+
+Sample Output:
+  Type         : <class 'langchain_community.vectorstores.faiss.FAISS'>
+  Total Vectors: 3
+  Dimensions   : 1536
+
+────────────────────────────────────────────────────────────────────────────────
+Program-3: FAISS Vector Store with Texts + Metadata + IDs
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Store text strings along with metadata (course, source) and custom IDs.
+  Inspect stored documents using index_to_docstore_id and docstore.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  texts = [
+      "Python is used for automation and data analysis.",
+      "Java is used for enterprise software development.",
+      "LangChain is used to build LLM applications.",
+  ]
+
+  metadatas = [
+      {"course": "Python",    "source": "python.txt"},
+      {"course": "Java",      "source": "java.txt"},
+      {"course": "LangChain", "source": "langchain.txt"},
+  ]
+
+  ids = ["python_001", "java_001", "ai_001"]
+
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_texts(
+      texts=texts,
+      embedding=embeddings,
+      metadatas=metadatas,
+      ids=ids
+  )
+
+  # Inspect every stored document
+  print("Total Indexed Vectors:", vector_store.index.ntotal)
+  for pos in range(vector_store.index.ntotal):
+      doc_id = vector_store.index_to_docstore_id[pos]
+      doc    = vector_store.docstore.search(doc_id)
+      print(f"\nFAISS Position : {pos}")
+      print(f"Document ID    : {doc_id}")
+      print(f"Text           : {doc.page_content}")
+      print(f"Metadata       : {doc.metadata}")
+
+Sample Output:
+  Total Indexed Vectors: 3
+
+  FAISS Position : 0
+  Document ID    : python_001
+  Text           : Python is used for automation and data analysis.
+  Metadata       : {'course': 'Python', 'source': 'python.txt'}
+
+  FAISS Position : 1
+  Document ID    : java_001
+  Text           : Java is used for enterprise software development.
+  Metadata       : {'course': 'Java', 'source': 'java.txt'}
+
+  FAISS Position : 2
+  Document ID    : ai_001
+  Text           : LangChain is used to build LLM applications.
+  Metadata       : {'course': 'LangChain', 'source': 'langchain.txt'}
+
+────────────────────────────────────────────────────────────────────────────────
+Program-4: Create FAISS Vector Store from Documents (from_documents)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Create a FAISS vector store from LangChain Document objects.
+  from_documents() uses page_content for embedding and
+  automatically preserves metadata in the docstore.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  documents = [
+      Document(
+          page_content="Python is used for scripting and automation.",
+          metadata={"course": "Python", "dept": "Programming"}
+      ),
+      Document(
+          page_content="Java powers enterprise backend applications.",
+          metadata={"course": "Java", "dept": "Programming"}
+      ),
+      Document(
+          page_content="LangChain builds LLM-powered applications.",
+          metadata={"course": "LangChain", "dept": "AI"}
+      ),
+  ]
+
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_documents(
+      documents=documents,
+      embedding=embeddings
+  )
+
+  print("Vectors stored:", vector_store.index.ntotal)
+  print("Dimensions    :", vector_store.index.d)
+
+Sample Output:
+  Vectors stored: 3
+  Dimensions    : 1536
+
+────────────────────────────────────────────────────────────────────────────────
+Program-5: Inspect FAISS Internal Components
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Understand the three internal components of LangChain FAISS:
+    1. FAISS Index      — stores numerical vectors
+    2. Docstore         — stores original documents + metadata
+    3. ID Mapping       — links FAISS positions to document IDs
+  Run this after creating the vector_store from Program-4.
+  API Key required: Yes
+
+Code:
+  # (Run after creating vector_store from Program-4)
+
+  # 1. How many vectors are indexed?
+  print("Total vectors:", vector_store.index.ntotal)
+  print("Dimensions   :", vector_store.index.d)
+
+  # 2. The ID mapping: FAISS position → document ID
+  print("\nID Mapping:")
+  print(vector_store.index_to_docstore_id)
+
+  # 3. Retrieve each document by position
+  print("\nAll Documents:")
+  for pos, doc_id in vector_store.index_to_docstore_id.items():
+      doc = vector_store.docstore.search(doc_id)
+      print(f"\n  Position {pos} → ID: {doc_id}")
+      print(f"    Content : {doc.page_content}")
+      print(f"    Metadata: {doc.metadata}")
+
+Sample Output:
+  Total vectors: 3
+  Dimensions   : 1536
+
+  ID Mapping:
+  {0: 'some-uuid-1', 1: 'some-uuid-2', 2: 'some-uuid-3'}
+
+  All Documents:
+
+    Position 0 → ID: some-uuid-1
+      Content : Python is used for scripting and automation.
+      Metadata: {'course': 'Python', 'dept': 'Programming'}
+
+    Position 1 → ID: some-uuid-2
+      Content : Java powers enterprise backend applications.
+      Metadata: {'course': 'Java', 'dept': 'Programming'}
+
+    Position 2 → ID: some-uuid-3
+      Content : LangChain builds LLM-powered applications.
+      Metadata: {'course': 'LangChain', 'dept': 'AI'}
+
+────────────────────────────────────────────────────────────────────────────────
+Program-6: First Similarity Search with FAISS
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Perform a semantic similarity search on the FAISS vector store.
+  similarity_search() automatically embeds the query and returns
+  the top-k most relevant Document objects.
+  API Key required: Yes
+
+Code:
+  # (Run after creating vector_store from Program-4)
+
+  query   = "Which course helps me build AI applications?"
+  results = vector_store.similarity_search(query, k=2)
+
+  print(f"Query: {query}\n")
+  print("Top Matching Documents:")
+  for i, doc in enumerate(results, start=1):
+      print(f"\n  Result {i}")
+      print(f"    Text    : {doc.page_content}")
+      print(f"    Metadata: {doc.metadata}")
+
+Sample Output:
+  Query: Which course helps me build AI applications?
+
+  Top Matching Documents:
+
+    Result 1
+      Text    : LangChain builds LLM-powered applications.
+      Metadata: {'course': 'LangChain', 'dept': 'AI'}
+
+    Result 2
+      Text    : Python is used for scripting and automation.
+      Metadata: {'course': 'Python', 'dept': 'Programming'}
+
+────────────────────────────────────────────────────────────────────────────────
+Program-7: Mini Project — Durgasoft Course Semantic Search
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Complete end-to-end pipeline combining:
+    Module 9  — Document creation
+    Module 10 — Text splitting (RecursiveCharacterTextSplitter)
+    Module 11 — Embeddings (OpenAIEmbeddings)
+    Module 12 — FAISS vector store + similarity search
+  User enters a course enquiry and gets top-3 matching course chunks.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_text_splitters import RecursiveCharacterTextSplitter
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  # STEP 1 — Create course documents
+  documents = [
+      Document(
+          page_content=(
+              "Python is beginner-friendly, used for automation, "
+              "data science and machine learning."
+          ),
+          metadata={"course": "Python", "dept": "Programming",
+                    "source": "python_course.txt"}
+      ),
+      Document(
+          page_content=(
+              "Java is object-oriented, used for enterprise "
+              "and large-scale business systems."
+          ),
+          metadata={"course": "Java", "dept": "Programming",
+                    "source": "java_course.txt"}
+      ),
+      Document(
+          page_content=(
+              "LangChain is a framework for LLM-powered "
+              "applications and AI agents."
+          ),
+          metadata={"course": "LangChain", "dept": "AI",
+                    "source": "langchain_course.txt"}
+      ),
+      Document(
+          page_content=(
+              "AWS provides cloud computing: compute, storage, "
+              "networking and application deployment."
+          ),
+          metadata={"course": "AWS", "dept": "Cloud",
+                    "source": "aws_course.txt"}
+      ),
+  ]
+
+  # STEP 2 — Split into chunks
+  splitter = RecursiveCharacterTextSplitter(
+      chunk_size=100, chunk_overlap=15
+  )
+  chunks = splitter.split_documents(documents)
+
+  # STEP 3 — Embedding model
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  # STEP 4 — Build FAISS vector store
+  vector_store = FAISS.from_documents(
+      documents=chunks, embedding=embeddings
+  )
+
+  print("FAISS VECTOR STORE CREATED")
+  print(f"  Source Documents : {len(documents)}")
+  print(f"  Document Chunks  : {len(chunks)}")
+  print(f"  Indexed Vectors  : {vector_store.index.ntotal}")
+  print(f"  Vector Dimensions: {vector_store.index.d}")
+
+  # STEP 5 — Accept user query and search
+  query = input("\nEnter your course enquiry: ").strip()
+  if query:
+      results = vector_store.similarity_search(query, k=3)
+      print("\nSEARCH RESULTS")
+      print("--------------")
+      for i, doc in enumerate(results, 1):
+          print(f"\nResult {i}")
+          print(f"  Course  : {doc.metadata.get('course')}")
+          print(f"  Dept    : {doc.metadata.get('dept')}")
+          print(f"  Text    : {doc.page_content}")
+
+Sample Output:
+  FAISS VECTOR STORE CREATED
+    Source Documents : 4
+    Document Chunks  : 8   (actual count depends on splitting)
+    Indexed Vectors  : 8
+    Vector Dimensions: 1536
+
+  Enter your course enquiry: I want to build intelligent AI assistants.
+
+  SEARCH RESULTS
+  --------------
+
+  Result 1
+    Course  : LangChain
+    Dept    : AI
+    Text    : LangChain is a framework for LLM-powered applications and AI agents.
+
+  Result 2
+    Course  : LangChain
+    Dept    : AI
+    Text    : (second chunk from same document if split)
+
+  Result 3
+    Course  : Python
+    Dept    : Programming
+    Text    : Python is beginner-friendly, used for automation, data science and ML.
+
+================================================================================
+                   DAY 3 — SIMILARITY SEARCH & OPERATIONS
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+Program-8: similarity_search() and k Parameter
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Demonstrates how the k parameter controls the number of results.
+  similarity_search() embeds the query and returns top-k Document objects.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  documents = [
+      Document(page_content="Python supports automation.",
+               metadata={"course": "Python"}),
+      Document(page_content="LangChain builds AI agents.",
+               metadata={"course": "LangChain"}),
+      Document(page_content="Java handles enterprise apps.",
+               metadata={"course": "Java"}),
+      Document(page_content="LangGraph supports AI workflows.",
+               metadata={"course": "LangGraph"}),
+  ]
+
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_documents(
+      documents=documents, embedding=embeddings
+  )
+
+  query   = "Which course teaches AI application development?"
+  results = vector_store.similarity_search(query, k=2)
+
+  print(f"Query: {query}\n")
+  for i, doc in enumerate(results, 1):
+      print(f"Result {i}: {doc.metadata['course']} — {doc.page_content}")
+
+Sample Output:
+  Query: Which course teaches AI application development?
+
+  Result 1: LangChain — LangChain builds AI agents.
+  Result 2: LangGraph — LangGraph supports AI workflows.
+
+────────────────────────────────────────────────────────────────────────────────
+Program-9: similarity_search_with_score() — Get Distance Scores
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Returns documents along with their raw L2² distance scores.
+  Lower score = more similar. Use to understand why one document
+  ranks higher than another.
+  API Key required: Yes
+
+Code:
+  # (create vector_store same as Program-8)
+
+  query   = "Which technologies help build intelligent AI agents?"
+  results = vector_store.similarity_search_with_score(query, k=3)
+
+  print(f"Query: {query}\n")
+  print("Results with Distance Scores:")
+  print("-" * 40)
+  for i, (doc, score) in enumerate(results, 1):
+      print(f"\nResult {i}")
+      print(f"  Course  : {doc.metadata['course']}")
+      print(f"  Text    : {doc.page_content}")
+      print(f"  Distance: {round(float(score), 4)}  (lower = more similar)")
+
+Sample Output:
+  Query: Which technologies help build intelligent AI agents?
+
+  Results with Distance Scores:
+  ----------------------------------------
+
+  Result 1
+    Course  : LangChain
+    Text    : LangChain builds AI agents.
+    Distance: 0.1823  (lower = more similar)
+
+  Result 2
+    Course  : LangGraph
+    Text    : LangGraph supports AI workflows.
+    Distance: 0.2451
+
+  Result 3
+    Course  : Python
+    Text    : Python supports automation.
+    Distance: 0.4102
+
+  Note: Exact values depend on the embedding model response.
+
+────────────────────────────────────────────────────────────────────────────────
+Program-10: similarity_search_by_vector() — Search with Pre-computed Embedding
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Search using a pre-computed query embedding vector.
+  Useful when you already have the query vector and want to
+  avoid calling the embedding API twice.
+  Both approaches (text search and vector search) give identical results.
+  API Key required: Yes
+
+Code:
+  # (create vector_store same as Program-8)
+
+  query = "How can I create applications using large language models?"
+
+  # Approach 1 — text search (embedding generated inside similarity_search)
+  text_results = vector_store.similarity_search(query, k=2)
+
+  # Approach 2 — generate embedding manually, then search by vector
+  query_vector   = embeddings.embed_query(query)   # list of 1536 floats
+  vector_results = vector_store.similarity_search_by_vector(
+      embedding=query_vector, k=2
+  )
+
+  print("Query Vector Dimensions:", len(query_vector))
+
+  print("\nText Search Results:")
+  for doc in text_results:
+      print(" ", doc.page_content)
+
+  print("\nVector Search Results:")
+  for doc in vector_results:
+      print(" ", doc.page_content)
+
+  print(
+      "\nSame Ranking:",
+      [d.page_content for d in text_results] ==
+      [d.page_content for d in vector_results]
+  )
+
+Sample Output:
+  Query Vector Dimensions: 1536
+
+  Text Search Results:
+    LangChain builds AI agents.
+    LangGraph supports AI workflows.
+
+  Vector Search Results:
+    LangChain builds AI agents.
+    LangGraph supports AI workflows.
+
+  Same Ranking: True
+
+────────────────────────────────────────────────────────────────────────────────
+Program-11: add_documents() — Add New Documents to Existing Store
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Add new documents to an already-created FAISS vector store.
+  No need to rebuild the entire store from scratch.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  # Initial store with 2 documents
+  docs_v1 = [
+      Document(page_content="Python for automation.",
+               metadata={"course": "Python"}),
+      Document(page_content="Java for enterprise.",
+               metadata={"course": "Java"}),
+  ]
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_documents(
+      documents=docs_v1, embedding=embeddings
+  )
+  print("Before add:", vector_store.index.ntotal)   # 2
+
+  # Add 2 more documents
+  new_docs = [
+      Document(page_content="LangChain builds LLM applications.",
+               metadata={"course": "LangChain"}),
+      Document(page_content="AWS provides cloud infrastructure.",
+               metadata={"course": "AWS"}),
+  ]
+  vector_store.add_documents(new_docs)
+  print("After add :", vector_store.index.ntotal)   # 4
+
+  results = vector_store.similarity_search("AI cloud applications", k=2)
+  for doc in results:
+      print(f"  {doc.metadata['course']}: {doc.page_content}")
+
+Sample Output:
+  Before add: 2
+  After add : 4
+    LangChain: LangChain builds LLM applications.
+    AWS: AWS provides cloud infrastructure.
+
+────────────────────────────────────────────────────────────────────────────────
+Program-12: delete() — Remove Documents from FAISS Store
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Remove documents from FAISS by document ID.
+  Useful when a course is discontinued or content is outdated.
+  Always use stable document IDs — not raw FAISS positions.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  documents = [
+      Document(page_content="Python supports automation.",
+               metadata={"course": "Python"}),
+      Document(page_content="Java supports enterprise apps.",
+               metadata={"course": "Java"}),
+      Document(page_content="LangChain supports LLM apps.",
+               metadata={"course": "LangChain"}),
+  ]
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_documents(
+      documents=documents,
+      embedding=embeddings,
+      ids=["python_001", "java_001", "langchain_001"]
+  )
+
+  print("Before delete:", vector_store.index.ntotal)   # 3
+
+  deleted = vector_store.delete(ids=["java_001"])
+  print("Deleted?      :", deleted)                    # True
+  print("After delete  :", vector_store.index.ntotal)  # 2
+
+  print("\nRemaining Documents:")
+  for pos, doc_id in sorted(vector_store.index_to_docstore_id.items()):
+      doc = vector_store.docstore.search(doc_id)
+      print(f"  {doc_id} → {doc.metadata['course']}")
+
+Sample Output:
+  Before delete: 3
+  Deleted?      : True
+  After delete  : 2
+
+  Remaining Documents:
+    python_001 → Python
+    langchain_001 → LangChain
+
+────────────────────────────────────────────────────────────────────────────────
+Program-13: Metadata Filter + fetch_k
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Combine semantic similarity search with metadata filtering.
+  filter= restricts results to documents matching a metadata condition.
+  fetch_k= controls how many FAISS candidates are retrieved BEFORE filtering.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  documents = [
+      Document(page_content="Python for automation.",
+               metadata={"course": "Python",    "dept": "Programming"}),
+      Document(page_content="Java for enterprise backends.",
+               metadata={"course": "Java",      "dept": "Programming"}),
+      Document(page_content="LangChain for LLM apps & agents.",
+               metadata={"course": "LangChain", "dept": "AI"}),
+      Document(page_content="LangGraph for stateful AI flows.",
+               metadata={"course": "LangGraph", "dept": "AI"}),
+      Document(page_content="AWS for cloud infrastructure.",
+               metadata={"course": "AWS",       "dept": "Cloud"}),
+      Document(page_content="ML helps computers learn patterns.",
+               metadata={"course": "ML",        "dept": "AI"}),
+  ]
+
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_documents(
+      documents=documents, embedding=embeddings
+  )
+
+  query = "Which courses help develop intelligent AI applications?"
+
+  # Without filter — returns any dept
+  all_results = vector_store.similarity_search(query, k=3)
+  print("--- Without Filter ---")
+  for doc in all_results:
+      print(f"  {doc.metadata['course']:15} dept={doc.metadata['dept']}")
+
+  # With AI department filter
+  ai_results = vector_store.similarity_search(
+      query, k=2,
+      filter={"dept": "AI"},
+      fetch_k=10
+  )
+  print("\n--- AI Dept Only ---")
+  for doc in ai_results:
+      print(f"  Course: {doc.metadata['course']}")
+      print(f"  Text  : {doc.page_content}")
+
+Sample Output:
+  --- Without Filter ---
+    LangChain       dept=AI
+    LangGraph       dept=AI
+    Python          dept=Programming
+
+  --- AI Dept Only ---
+    Course: LangChain
+    Text  : LangChain for LLM apps & agents.
+    Course: LangGraph
+    Text  : LangGraph for stateful AI flows.
+
+────────────────────────────────────────────────────────────────────────────────
+Program-14: save_local() and load_local() — Persist FAISS Store
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Save a FAISS vector store to disk and reload it later.
+  Avoids regenerating all embeddings on every application restart.
+  Saves: index.faiss (vectors) + index.pkl (documents + metadata)
+  SECURITY: Use allow_dangerous_deserialization=True ONLY for your own files.
+  API Key required: Yes (for creating store and searching after loading)
+
+Code:
+  from pathlib import Path
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+
+  documents = [
+      Document(page_content="Python for automation.",
+               metadata={"course": "Python",    "dept": "Programming"}),
+      Document(page_content="LangChain for LLM apps.",
+               metadata={"course": "LangChain", "dept": "AI"}),
+      Document(page_content="LangGraph for AI workflows.",
+               metadata={"course": "LangGraph", "dept": "AI"}),
+      Document(page_content="AWS for cloud services.",
+               metadata={"course": "AWS",       "dept": "Cloud"}),
+  ]
+
+  embeddings   = OpenAIEmbeddings(model="text-embedding-3-small")
+  vector_store = FAISS.from_documents(
+      documents=documents, embedding=embeddings
+  )
+
+  # SAVE to disk
+  folder = Path("faiss_store")
+  vector_store.save_local(str(folder))
+  print("Saved files:", [f.name for f in sorted(folder.iterdir())])
+
+  # LOAD from disk
+  loaded = FAISS.load_local(
+      str(folder),
+      embeddings,
+      allow_dangerous_deserialization=True   # only for YOUR own trusted files
+  )
+
+  print("Original vectors:", vector_store.index.ntotal)
+  print("Loaded vectors  :", loaded.index.ntotal)
+
+  query   = "Which technology helps build LLM-powered applications?"
+  results = loaded.similarity_search(query, k=2)
+  print("\nSearch Results after loading:")
+  for i, doc in enumerate(results, 1):
+      print(f"  {i}. {doc.metadata['course']} — {doc.page_content}")
+
+Sample Output:
+  Saved files: ['index.faiss', 'index.pkl']
+  Original vectors: 4
+  Loaded vectors  : 4
+
+  Search Results after loading:
+    1. LangChain — LangChain for LLM apps.
+    2. LangGraph — LangGraph for AI workflows.
+
+================================================================================
+              DAY 4-A — DOCUMENT UPDATE OPERATIONS
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+Program-15: Update Document with Known ID
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  LangChain FAISS has NO direct update_document() method.
+  UPDATE = Delete old document + Add revised document with SAME ID.
+  Use this approach when you know the document ID in advance.
+
+  CRUD Map:
+    INSERT  → add_documents()
+    SELECT  → similarity_search()
+    DELETE  → delete(ids=[...])
+    UPDATE  → delete(ids=[id]) + add_documents([new_doc], ids=[id])
+
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  documents = [
+      Document(page_content="Java supports enterprise apps.",
+               metadata={"course": "Java"}),
+      Document(page_content="Python supports automation.",
+               metadata={"course": "Python"}),
+  ]
+  vector_store = FAISS.from_documents(
+      documents, embeddings,
+      ids=["java_001", "python_001"]
+  )
+
+  # BEFORE UPDATE
+  doc_id = "java_001"
+  print("Before:", vector_store.docstore.search(doc_id).page_content)
+
+  # UPDATE: Delete + Add with same ID
+  updated_doc = Document(
+      page_content="Java supports cloud applications.",
+      metadata={"course": "Java"}
+  )
+  vector_store.delete(ids=[doc_id])
+  vector_store.add_documents(documents=[updated_doc], ids=[doc_id])
+
+  # AFTER UPDATE
+  print("After :", vector_store.docstore.search(doc_id).page_content)
+
+Sample Output:
+  Before: Java supports enterprise apps.
+  After : Java supports cloud applications.
+
+  Note: Same ID (java_001), new embedding (new vector generated).
+
+────────────────────────────────────────────────────────────────────────────────
+Program-16: Update Document with Unknown ID (Search First)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  When IDs are auto-generated by LangChain, find the document
+  first using similarity_search(), verify the exact content,
+  retrieve the ID, then perform Delete + Add.
+  IMPORTANT: Always verify results[0].page_content == old_text
+  before updating — similarity search is NOT an exact lookup.
+  API Key required: Yes
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  documents = [
+      Document(page_content="Java supports enterprise apps.",
+               metadata={"course": "Java"}),
+      Document(page_content="Python supports automation.",
+               metadata={"course": "Python"}),
+  ]
+  vector_store = FAISS.from_documents(documents, embeddings)
+
+  # FIND: search → verify exact content → get ID
+  results  = vector_store.similarity_search(
+      "Java enterprise applications", k=1,
+      filter={"course": "Java"}
+  )
+  old_text = "Java supports enterprise apps."
+
+  if results and results[0].page_content == old_text:
+      document = results[0]
+      doc_id   = document.id
+      print("Found ID:", doc_id)
+      print("Before  :", document.page_content)
+
+      updated_doc = Document(
+          page_content="Java supports cloud apps.",
+          metadata=document.metadata.copy()
+      )
+      vector_store.delete(ids=[doc_id])
+      vector_store.add_documents([updated_doc], ids=[doc_id])
+      print("After   :", updated_doc.page_content)
+  else:
+      print("Required document not found.")
+
+Sample Output:
+  Found ID: 3f7a1c2d-8e4b-4f9a-b2c1-6d5e7f8a9b0c  (auto-generated UUID)
+  Before  : Java supports enterprise apps.
+  After   : Java supports cloud apps.
+
+────────────────────────────────────────────────────────────────────────────────
+Program-17: Exact Document Lookup by Content (Scan docstore)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Find a document by scanning the docstore using exact string match.
+  No query embedding needed — no API call for the lookup itself.
+  Then update using Delete + Add.
+  Best when you know the exact text but not the document ID.
+  API Key required: Yes (for initial store creation and add_documents)
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  documents = [
+      Document(page_content="Java supports enterprise apps.",
+               metadata={"course": "Java"}),
+      Document(page_content="Python supports automation.",
+               metadata={"course": "Python"}),
+  ]
+  vector_store = FAISS.from_documents(documents, embeddings)
+
+  # EXACT SCAN — no embedding API call needed
+  old_text = "Java supports enterprise apps."
+  doc_id   = None
+
+  for key in vector_store.index_to_docstore_id.values():
+      doc = vector_store.docstore.search(key)
+      if doc.page_content == old_text:
+          doc_id = key
+          break
+
+  if doc_id:
+      print("Found ID:", doc_id)
+      updated_doc = Document(
+          page_content="Java supports cloud apps.",
+          metadata=doc.metadata.copy()
+      )
+      vector_store.delete(ids=[doc_id])
+      vector_store.add_documents([updated_doc], ids=[doc_id])
+      result = vector_store.docstore.search(doc_id)
+      print("Updated :", result.page_content)
+  else:
+      print("Document not found.")
+
+Sample Output:
+  Found ID: some-auto-uuid
+  Updated : Java supports cloud apps.
+
+────────────────────────────────────────────────────────────────────────────────
+Program-18: Update Only Metadata (No Re-embedding)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  When ONLY metadata needs to change (not the page_content),
+  directly mutate the metadata in the docstore.
+  No delete, no add, no new embedding — zero API cost for the update.
+  Works for the default InMemoryDocstore.
+  API Key required: Yes (for initial creation only)
+
+Code:
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  documents = [
+      Document(
+          page_content="Java supports enterprise apps.",
+          metadata={"course": "Java", "fee": 5000}
+      )
+  ]
+  vector_store = FAISS.from_documents(
+      documents, embeddings, ids=["java_001"]
+  )
+
+  # Read the document
+  doc = vector_store.docstore.search("java_001")
+  print("Before:", doc.metadata)
+
+  # Directly mutate metadata — no re-embedding needed
+  doc.metadata["course"] = "Advanced Java"
+  doc.metadata["fee"]    = 8000
+  print("After :", doc.metadata)
+  print("Text (unchanged):", doc.page_content)
+
+  # Save the updated store if it was previously saved
+  # vector_store.save_local("faiss_index")
+
+Sample Output:
+  Before: {'course': 'Java', 'fee': 5000}
+  After : {'course': 'Advanced Java', 'fee': 8000}
+  Text (unchanged): Java supports enterprise apps.
+
+  Note: Same page_content → Same vector → Zero API calls for the update.
+
+================================================================================
+         DAY 4-B — ADVANCED METADATA FILTERING (Programs 19–33)
+================================================================================
+
+  SAMPLE DATA (used in Programs 19–33):
+  ┌─────┬──────────┬──────────┬───────┐
+  │ ID  │ Course   │ Level    │  Fee  │
+  ├─────┼──────────┼──────────┼───────┤
+  │ 101 │ Java     │ Beginner │  5000 │
+  │ 102 │ Java     │ Advanced │  8000 │
+  │ 103 │ Python   │ Beginner │  4000 │
+  │ 104 │ Python   │ Advanced │  7000 │
+  │ 105 │ AI       │ Advanced │ 10000 │
+  └─────┴──────────┴──────────┴───────┘
+
+  OPERATOR QUICK REFERENCE:
+    $eq   Equal to              $neq  Not equal
+    $gt   Greater than          $gte  Greater than or equal
+    $lt   Less than             $lte  Less than or equal
+    $in   Value in list         $nin  Value not in list
+    $and  All conditions true   $or   At least one true
+    $not  Negate condition
+
+────────────────────────────────────────────────────────────────────────────────
+Program-19: common.py — Shared Setup for Programs 20–33
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Save this as common.py in your project folder.
+  Programs 20–33 all import vector_store and display() from it.
+  Run each program as a separate Python file, e.g. program_20.py
+
+Code:
+  # common.py — Save this file first
+  from dotenv import load_dotenv
+  from langchain_core.documents import Document
+  from langchain_openai import OpenAIEmbeddings
+  from langchain_community.vectorstores import FAISS
+
+  load_dotenv()
+  embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+  rows = [
+      ("101", "Java",   "Beginner", 5000),
+      ("102", "Java",   "Advanced", 8000),
+      ("103", "Python", "Beginner", 4000),
+      ("104", "Python", "Advanced", 7000),
+      ("105", "AI",     "Advanced", 10000),
+  ]
+
+  documents, ids = [], []
+  for doc_id, course, level, fee in rows:
+      ids.append(doc_id)
+      documents.append(Document(
+          page_content=f"{course} {level} course.",
+          metadata={"course": course, "level": level, "fee": fee}
+      ))
+
+  vector_store = FAISS.from_documents(
+      documents=documents, embedding=embeddings, ids=ids
+  )
+
+  def display(results):
+      for doc in results:
+          print("  ID      :", doc.id)
+          print("  Content :", doc.page_content)
+          print("  Metadata:", doc.metadata)
+          print("  " + "-" * 40)
+
+Sample Output:
+  (No direct output — this is a shared module)
+  How to run next programs:
+    python program_20.py
+
+────────────────────────────────────────────────────────────────────────────────
+Program-20: Single Condition Filter ($eq)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Filter by a single metadata field — course must equal "Java".
+  SQL equivalent: WHERE course = 'Java'
+  Expected matching IDs: 101, 102
+
+Code:
+  # program_20.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"course": "Java"}
+      # Equivalent: filter={"course": {"$eq": "Java"}}
+  )
+  display(results)
+
+Sample Output:
+  ID      : 101
+  Content : Java Beginner course.
+  Metadata: {'course': 'Java', 'level': 'Beginner', 'fee': 5000}
+  ----------------------------------------
+  ID      : 102
+  Content : Java Advanced course.
+  Metadata: {'course': 'Java', 'level': 'Advanced', 'fee': 8000}
+  ----------------------------------------
+
+────────────────────────────────────────────────────────────────────────────────
+Program-21: Explicit AND Condition ($and)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  ALL conditions must be true — Java AND Advanced level.
+  SQL equivalent: WHERE course = 'Java' AND level = 'Advanced'
+  Expected matching IDs: 102
+
+Code:
+  # program_21.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={
+          "$and": [
+              {"course": "Java"},
+              {"level": "Advanced"}
+          ]
+      }
+  )
+  display(results)
+
+Sample Output:
+  ID      : 102
+  Content : Java Advanced course.
+  Metadata: {'course': 'Java', 'level': 'Advanced', 'fee': 8000}
+  ----------------------------------------
+
+────────────────────────────────────────────────────────────────────────────────
+Program-22: Implicit AND (Multiple Keys in Dict)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Multiple keys in a single filter dict are automatically combined with AND.
+  Shorter syntax — same result as Program-21.
+  SQL equivalent: WHERE course = 'Java' AND level = 'Advanced'
+  Expected matching IDs: 102
+
+Code:
+  # program_22.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"course": "Java", "level": "Advanced"}   # dict = implicit AND
+  )
+  display(results)
+
+Sample Output:
+  ID      : 102
+  Content : Java Advanced course.
+  Metadata: {'course': 'Java', 'level': 'Advanced', 'fee': 8000}
+  ----------------------------------------
+
+────────────────────────────────────────────────────────────────────────────────
+Program-23: OR Condition ($or)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  AT LEAST ONE condition must be true — Java OR Python.
+  SQL equivalent: WHERE course = 'Java' OR course = 'Python'
+  Expected matching IDs: 101, 102, 103, 104
+
+Code:
+  # program_23.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={
+          "$or": [
+              {"course": "Java"},
+              {"course": "Python"}
+          ]
+      }
+  )
+  display(results)
+
+Sample Output:
+  IDs returned: 101, 102, 103, 104  (all Java and Python documents)
+  (order depends on similarity scores)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-24: NOT Condition ($not)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  NEGATE a condition — course must NOT be Java.
+  SQL equivalent: WHERE NOT course = 'Java'
+  Expected matching IDs: 103, 104, 105
+
+Code:
+  # program_24.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"$not": {"course": "Java"}}
+  )
+  display(results)
+
+Sample Output:
+  IDs returned: 103, 104, 105  (Python + AI documents)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-25: Combine AND + OR (Nested Logic)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  (course = Java OR course = Python) AND level = Advanced
+  SQL equivalent: WHERE (course='Java' OR course='Python') AND level='Advanced'
+  Expected matching IDs: 102, 104
+
+Code:
+  # program_25.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={
+          "$and": [
+              {
+                  "$or": [
+                      {"course": "Java"},
+                      {"course": "Python"}
+                  ]
+              },
+              {"level": "Advanced"}
+          ]
+      }
+  )
+  display(results)
+
+  # Logic tree:
+  # AND
+  #  ├── OR: course=Java OR course=Python
+  #  └── level = Advanced
+
+Sample Output:
+  ID      : 102
+  Content : Java Advanced course.
+  Metadata: {'course': 'Java', 'level': 'Advanced', 'fee': 8000}
+  ----------------------------------------
+  ID      : 104
+  Content : Python Advanced course.
+  Metadata: {'course': 'Python', 'level': 'Advanced', 'fee': 7000}
+  ----------------------------------------
+
+────────────────────────────────────────────────────────────────────────────────
+Program-26: Comparison Operators ($gt, $gte, $lt, $lte)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Filter by numeric range — fee must be greater than 6000.
+  SQL equivalent: WHERE fee > 6000
+  Expected matching IDs: 102 (8000), 104 (7000), 105 (10000)
+
+Code:
+  # program_26.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"fee": {"$gt": 6000}}
+  )
+  display(results)
+
+  # Other comparison examples:
+  # filter={"fee": {"$gte": 5000}}   fee >= 5000  → IDs: 101,102,104,105
+  # filter={"fee": {"$lt": 5000}}    fee < 5000   → IDs: 103
+  # filter={"fee": {"$lte": 5000}}   fee <= 5000  → IDs: 101,103
+  # filter={"fee": {"$eq":  5000}}   fee == 5000  → IDs: 101
+  # filter={"fee": {"$neq": 5000}}   fee != 5000  → IDs: 102,103,104,105
+
+Sample Output:
+  IDs returned: 102, 104, 105  (fees 8000, 7000, 10000)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-27: IN Operator ($in)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Course must be in a specified list — Java OR Python using $in.
+  Cleaner than $or when checking multiple values of same field.
+  SQL equivalent: WHERE course IN ('Java', 'Python')
+  Expected matching IDs: 101, 102, 103, 104
+
+Code:
+  # program_27.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"course": {"$in": ["Java", "Python"]}}
+  )
+  display(results)
+
+Sample Output:
+  IDs returned: 101, 102, 103, 104  (all Java and Python courses)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-28: NOT IN Operator ($nin)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Course must NOT be in a specified list.
+  SQL equivalent: WHERE course NOT IN ('Java', 'Python')
+  Expected matching IDs: 105 (AI only)
+
+Code:
+  # program_28.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"course": {"$nin": ["Java", "Python"]}}
+  )
+  display(results)
+
+Sample Output:
+  ID      : 105
+  Content : AI Advanced course.
+  Metadata: {'course': 'AI', 'level': 'Advanced', 'fee': 10000}
+  ----------------------------------------
+
+────────────────────────────────────────────────────────────────────────────────
+Program-29: Range Filter ($gte + $lte combined)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Filter by fee range — 5000 to 8000 (both inclusive).
+  SQL equivalent: WHERE fee BETWEEN 5000 AND 8000
+  Expected matching IDs: 101 (5000), 102 (8000), 104 (7000)
+
+Code:
+  # program_29.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={"fee": {"$gte": 5000, "$lte": 8000}}
+  )
+  display(results)
+
+Sample Output:
+  IDs returned: 101, 102, 104  (fees 5000, 8000, 7000)
+  ID 103 (4000) excluded — below 5000
+  ID 105 (10000) excluded — above 8000
+
+────────────────────────────────────────────────────────────────────────────────
+Program-30: IN + Comparison (Combined)
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Combine $in and comparison — course in Java/Python AND fee > 6000.
+  SQL equivalent: WHERE course IN ('Java','Python') AND fee > 6000
+  Expected matching IDs: 102 (Java Adv 8000), 104 (Python Adv 7000)
+
+Code:
+  # program_30.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter={
+          "course": {"$in": ["Java", "Python"]},
+          "fee"   : {"$gt": 6000}
+      }
+  )
+  display(results)
+
+Sample Output:
+  ID      : 102
+  Content : Java Advanced course.
+  Metadata: {'course': 'Java', 'level': 'Advanced', 'fee': 8000}
+  ----------------------------------------
+  ID      : 104
+  Content : Python Advanced course.
+  Metadata: {'course': 'Python', 'level': 'Advanced', 'fee': 7000}
+  ----------------------------------------
+
+────────────────────────────────────────────────────────────────────────────────
+Program-31: Callable Filter — Python Function
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Pass a Python function as the filter — maximum flexibility.
+  The function receives each document's metadata dict and returns True/False.
+  Useful for complex rules not expressible in operator syntax.
+  SQL equivalent: WHERE course IN ('Java','Python') AND fee > 6000
+  Expected matching IDs: 102, 104
+
+Code:
+  # program_31.py
+  from common import vector_store, display
+
+  def my_filter(metadata):
+      return (
+          metadata.get("course") in ["Java", "Python"]
+          and metadata.get("fee", 0) > 6000
+      )
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter=my_filter
+  )
+  display(results)
+
+Sample Output:
+  IDs returned: 102, 104  (Java Advanced + Python Advanced)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-32: Callable Filter — Lambda Expression
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Shorter version of Program-31 using a lambda.
+  Same logic, same result — just more compact.
+  API Key required: Yes
+
+Code:
+  # program_32.py
+  from common import vector_store, display
+
+  results = vector_store.similarity_search(
+      query="Programming courses",
+      k=5,
+      filter=lambda m: (
+          m.get("course") in ["Java", "Python"]
+          and m.get("fee", 0) > 6000
+      )
+  )
+  display(results)
+
+Sample Output:
+  IDs returned: 102, 104  (identical to Program-31)
+
+────────────────────────────────────────────────────────────────────────────────
+Program-33: Metadata Filtering with as_retriever() — For RAG Pipelines
+────────────────────────────────────────────────────────────────────────────────
+
+Description:
+  Apply metadata filters through as_retriever() for use in a full RAG chain.
+  Filter: (course = Java OR course = Python) AND level = Advanced
+  Pass filter inside search_kwargs — same filter operators work here too.
+  Expected matching IDs: 102, 104
+
+Code:
+  # program_33.py
+  from common import vector_store, display
+
+  retriever = vector_store.as_retriever(
+      search_type="similarity",
+      search_kwargs={
+          "k"      : 5,
+          "fetch_k": 20,
+          "filter" : {
+              "$and": [
+                  {
+                      "$or": [
+                          {"course": "Java"},
+                          {"course": "Python"}
+                      ]
+                  },
+                  {"level": "Advanced"}
+              ]
+          }
+      }
+  )
+
+  results = retriever.invoke("Programming courses")
+  display(results)
+  # retriever.invoke() returns List[Document] — same as similarity_search()
+
+Sample Output:
+  ID      : 102
+  Content : Java Advanced course.
+  Metadata: {'course': 'Java', 'level': 'Advanced', 'fee': 8000}
+  ----------------------------------------
+  ID      : 104
+  Content : Python Advanced course.
+  Metadata: {'course': 'Python', 'level': 'Advanced', 'fee': 7000}
+  ----------------------------------------
+
+================================================================================
+                     QUICK REFERENCE CHEAT SHEET
+================================================================================
+
+  Installation:
+    pip install faiss-cpu langchain-community langchain-openai python-dotenv
+
+  Create:
+    FAISS.from_texts(texts, embedding)
+    FAISS.from_documents(documents, embedding)
+    FAISS.from_documents(documents, embedding, ids=["id1","id2"])
+
+  Search:
+    similarity_search(query, k=2)
+    similarity_search_with_score(query, k=2)         → (Document, float)
+    similarity_search_by_vector(query_vector, k=2)
+    similarity_search(query, k=2, filter={"dept":"AI"}, fetch_k=20)
+
+  Manage:
+    add_documents(new_docs)
+    delete(ids=["id1"])
+    delete(ids=[id]) + add_documents([new_doc], ids=[id])   # UPDATE
+    doc = docstore.search(id); doc.metadata["fee"] = 9000   # metadata only
+
+  Save & Load:
+    save_local("folder/")
+    FAISS.load_local("folder/", embeddings, allow_dangerous_deserialization=True)
+
+  Metadata Filter Cheat Sheet:
+    {"course": "Java"}                              → Java only
+    {"course": {"$neq": "Java"}}                    → Not Java
+    {"course": "Java", "level": "Advanced"}         → Java AND Advanced
+    {"$or": [{"course":"Java"},{"course":"Python"}]}→ Java OR Python
+    {"$not": {"course": "Java"}}                    → NOT Java
+    {"fee": {"$gt": 6000}}                          → fee > 6000
+    {"fee": {"$lt": 5000}}                          → fee < 5000
+    {"fee": {"$gte": 5000, "$lte": 8000}}           → 5000 <= fee <= 8000
+    {"course": {"$in": ["Java","Python"]}}          → IN list
+    {"course": {"$nin": ["Java","Python"]}}         → NOT IN list
+    filter=lambda m: m.get("fee",0) > 6000          → callable filter
+
+  k vs fetch_k:
+    k       = maximum FINAL documents returned (default: 4)
+    fetch_k = FAISS candidates fetched BEFORE metadata filter (default: 20)
+    Increase fetch_k if filtered results are fewer than expected.
+
+================================================================================
+   AI WITH DURGA SIR | DURGASOFT | www.durgasoft.com
+================================================================================

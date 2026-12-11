@@ -1,0 +1,192 @@
+Program 1 — Create Your First Chroma Vector Store
+-------------------------------------------------
+Today's first goal: Create a Chroma Vector Store using three text strings.
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+
+# Load API key
+load_dotenv()
+
+# Create embedding model
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+# Prepare text data
+texts = [
+    "Python is a programming language.",
+    "Java is an object-oriented programming language.",
+    "LangChain is a framework for building LLM applications."
+]
+
+# Create Chroma Vector Store
+vector_store = Chroma.from_texts(
+    texts=texts,
+    embedding=embeddings,
+    collection_name="day4_first_store"
+)
+
+# Retrieve stored records
+records = vector_store.get()
+
+# Display information
+print("Vector Store Type:")
+print(type(vector_store))
+
+print("\nCollection Name:")
+print(vector_store._collection.name)
+
+print("\nTotal Documents:")
+print(len(records["ids"]))
+
+print("\nStored Documents:")
+for text in records["documents"]:
+    print(text)
+
+
+E:\lcclasses>py test.py
+Vector Store Type:
+<class 'langchain_chroma.vectorstores.Chroma'>
+
+Collection Name:
+day4_first_store
+
+Total Documents:
+3
+
+Stored Documents:
+Python is a programming language.
+Java is an object-oriented programming language.
+LangChain is a framework for building LLM applications.
+
+----------------------------------
+Program 2 — Create Chroma Using Constructor and add_texts()
+---------------------------------------
+Goal: Understand the difference between creating a collection and adding text records.
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+# Create an empty Chroma collection
+vector_store = Chroma(
+    collection_name="day4_add_texts",
+    embedding_function=embeddings
+)
+
+# Check empty collection
+print("Before Adding:")
+print(len(vector_store.get()["ids"]))
+
+# Add text records
+ids = vector_store.add_texts(
+    texts=[
+        "Python supports object-oriented programming.",
+        "Java is platform independent through the JVM.",
+        "Machine learning allows systems to learn patterns from data."
+    ]
+)
+
+print("\nGenerated IDs:")
+print(ids)
+
+print("\nAfter Adding:")
+print(len(vector_store.get()["ids"]))
+
+
+
+E:\lcclasses>py test.py
+Before Adding:
+0
+
+Generated IDs:
+['26bb0460-7d72-44d4-8567-824f64699df8', 'fa1e2801-678b-40ec-99a2-7c3e31c7e31b', '110b9b94-80dc-4579-8f2c-2d96a9d5467f']
+
+After Adding:
+3
+------------------------------------------------------------
+Program 3 — Store LangChain Document Objects
+---------------------------------------------
+Goal: Understand Document, page_content, metadata and from_documents().
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+# Create LangChain documents
+documents = [
+    Document(
+        page_content="Python is widely used for AI development.",
+        metadata={
+            "source": "python_notes.txt",
+            "course": "Python"
+        }
+    ),
+    Document(
+        page_content="Java is commonly used for enterprise applications.",
+        metadata={
+            "source": "java_notes.txt",
+            "course": "Java"
+        }
+    ),
+    Document(
+        page_content="LangChain helps developers build LLM applications.",
+        metadata={
+            "source": "langchain_notes.txt",
+            "course": "LangChain"
+        }
+    )
+]
+
+# Create Chroma Vector Store
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day4_documents"
+)
+
+# Retrieve records
+records = vector_store.get()
+
+print("Total Records:")
+print(len(records["ids"]))
+
+print("\nStored Documents and Metadata:")
+
+for text, metadata in zip(
+    records["documents"],
+    records["metadatas"]
+):
+    print("\nDocument:", text)
+    print("Metadata:", metadata)
+
+
+E:\lcclasses>py test.py
+Total Records:
+3
+
+Stored Documents and Metadata:
+
+Document: Python is widely used for AI development.
+Metadata: {'source': 'python_notes.txt', 'course': 'Python'}
+
+Document: Java is commonly used for enterprise applications.
+Metadata: {'course': 'Java', 'source': 'java_notes.txt'}
+
+Document: LangChain helps developers build LLM applications.
+Metadata: {'course': 'LangChain', 'source': 'langchain_notes.txt'}
+-------------------
