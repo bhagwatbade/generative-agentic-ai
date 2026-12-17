@@ -1,0 +1,66 @@
+# =================================================================
+# PROGRAM 4: faiss_multiple_stores.py
+# =================================================================
+
+from langchain_community.vectorstores import FAISS
+from common import embeddings, documents, ids
+
+# Create Courses Vector Store
+course_store = FAISS.from_documents(
+    documents, embeddings, ids=ids
+)
+
+# Create HR Vector Store
+hr_store = FAISS.from_texts(
+    ["Employees receive 20 annual leaves."],
+    embeddings, ids=["hr1"]
+)
+
+# Create Placement Vector Store
+placement_store = FAISS.from_texts(
+    ["Placement assistance is available."],
+    embeddings, ids=["placement1"]
+)
+
+# Save Vector Stores Separately
+course_store.save_local("course_db")
+hr_store.save_local("hr_db")
+placement_store.save_local("placement_db")
+
+# Display HR Search Result
+results = hr_store.similarity_search(
+    "How many leaves are available?", k=1
+)
+print(results[0].page_content)
+
+# =================================================================
+# PROGRAM 5: multiple_collections.py
+# =================================================================
+
+from langchain_chroma import Chroma
+from common import embeddings
+
+course_store = Chroma(
+    collection_name="courses",
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+hr_store = Chroma(
+    collection_name="hr_policies",
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+placement_store = Chroma(
+    collection_name="placements",
+    embedding_function=embeddings,
+    persist_directory="./chroma_db"
+)
+hr_store.add_texts(
+    ["Employees receive 20 annual leaves."], ids=["hr1"]
+)
+placement_store.add_texts(
+    ["Placement assistance is available."], ids=["placement1"]
+)
+print("Courses:", course_store.get()["documents"])
+print("HR Policies:", hr_store.get()["documents"])
+print("Placements:", placement_store.get()["documents"])

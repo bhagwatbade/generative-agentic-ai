@@ -1,0 +1,294 @@
+Program 1 — Chroma Similarity Search Using k
+Goal: Understand how Chroma retrieves relevant documents.
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(
+        page_content="Python is used in AI and data science.",
+        metadata={"course": "Python"}
+    ),
+    Document(
+        page_content="Java is used for enterprise applications.",
+        metadata={"course": "Java"}
+    ),
+    Document(
+        page_content="SQL manages relational databases.",
+        metadata={"course": "SQL"}
+    ),
+    Document(
+        page_content="LangChain helps build LLM applications.",
+        metadata={"course": "LangChain"}
+    ),
+    Document(
+        page_content="AWS provides cloud computing services.",
+        metadata={"course": "AWS"}
+    )
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day5_similarity_search"
+)
+
+query = "Which technology is used for AI development?"
+
+results = vector_store.similarity_search(
+    query=query,
+    k=2
+)
+
+print("Query:", query)
+
+print("\nSearch Results:")
+
+for index, doc in enumerate(results, start=1):
+    print(f"\nResult {index}")
+    print("Content:", doc.page_content)
+    print("Metadata:", doc.metadata)
+---------------------------------------
+Program 2 — Similarity Search with Distance Scores
+Goal: Understand similarity_search_with_score() and the difference between a Document object and a (Document, score) tuple.
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(
+        page_content="Python is used for AI development."
+    ),
+    Document(
+        page_content="Machine learning is a branch of AI."
+    ),
+    Document(
+        page_content="Java is used for enterprise software."
+    ),
+    Document(
+        page_content="SQL is used for database management."
+    )
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day5_distance_scores"
+)
+
+query = "Which technology is useful for artificial intelligence?"
+
+results = vector_store.similarity_search_with_score(
+    query=query,
+    k=3
+)
+
+for index, (doc, score) in enumerate(results, start=1):
+    print(f"\nResult {index}")
+    print("Content:", doc.page_content)
+    print("Distance:", round(score, 4))
+--------------------------------------------------------
+Program 3 — Metadata Filtering and Document Content Filtering
+Goal: Search only selected records using metadata and stored document text.
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(
+        page_content="Python basics include variables and loops.",
+        metadata={
+            "course": "Python",
+            "level": "Beginner"
+        }
+    ),
+    Document(
+        page_content="Python advanced topics include decorators.",
+        metadata={
+            "course": "Python",
+            "level": "Advanced"
+        }
+    ),
+    Document(
+        page_content="Java basics include classes and objects.",
+        metadata={
+            "course": "Java",
+            "level": "Beginner"
+        }
+    ),
+    Document(
+        page_content="LangChain is used for LLM applications.",
+        metadata={
+            "course": "LangChain",
+            "level": "Advanced"
+        }
+    )
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day5_filter_demo"
+)
+
+# Search without filter
+results1 = vector_store.similarity_search(
+    query="Explain programming basics",
+    k=4
+)
+
+print("WITHOUT FILTER")
+
+for doc in results1:
+    print(doc.page_content)
+
+# Search with metadata filter
+results2 = vector_store.similarity_search(
+    query="Explain programming basics",
+    k=4,
+    filter={"level": "Beginner"}
+)
+
+print("\nWITH BEGINNER FILTER")
+
+for doc in results2:
+    print(doc.page_content)
+
+# Search using document text filter
+results3 = vector_store.similarity_search(
+    query="Explain programming",
+    k=4,
+    where_document={
+        "$contains": "Python"
+    }
+)
+
+print("\nDOCUMENT CONTENT FILTER")
+
+for doc in results3:
+    print(doc.page_content)
+------------------------------------
+Program 4 — Persistent Chroma: Save and Reopen Data
+Friends, this is one of today's most important demonstrations.
+Goal: Prove that Chroma can preserve documents and embeddings after restarting the Python application.
+
+We will create two separate Python files.
+Program 4A — Create and Store Documents
+Save as day5_create_persistent_store.py.
+
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+vector_store = Chroma(
+    collection_name="persistent_courses",
+    embedding_function=embeddings,
+    persist_directory="./day5_chroma_db"
+)
+
+documents = [
+    Document(
+        page_content="Python is used for AI development.",
+        metadata={"course": "Python"}
+    ),
+    Document(
+        page_content="LangChain is used for LLM applications.",
+        metadata={"course": "LangChain"}
+    ),
+    Document(
+        page_content="SQL is used for relational databases.",
+        metadata={"course": "SQL"}
+    )
+]
+
+vector_store.add_documents(
+    documents=documents,
+    ids=[
+        "python_101",
+        "langchain_102",
+        "sql_103"
+    ]
+)
+
+print("Documents stored successfully.")
+
+print(
+    "Total Records:",
+    vector_store._collection.count()
+)
+------------------------------------------------------
+Program 4B — Reopen the Existing Collection
+Close the first Python process.
+Now save the following as day5_reopen_persistent_store.py.
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+# Reconnect to existing persistent collection
+vector_store = Chroma(
+    collection_name="persistent_courses",
+    embedding_function=embeddings,
+    persist_directory="./day5_chroma_db"
+)
+
+print("Existing Documents:")
+print("-------------------")
+
+records = vector_store.get()
+
+for doc_id, text in zip(
+    records["ids"],
+    records["documents"]
+):
+    print(doc_id, ":", text)
+
+print("\nTotal Records:")
+print(vector_store._collection.count())
+
+query = "Which technology helps build AI applications?"
+
+results = vector_store.similarity_search(
+    query=query,
+    k=2
+)
+
+print("\nSearch Results:")
+
+for doc in results:
+    print(doc.page_content)

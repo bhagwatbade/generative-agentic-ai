@@ -1,0 +1,481 @@
+Program 1 — Your First Chroma Retriever
+---------------------------------------
+Goal: Convert a Chroma Vector Store into a Retriever and retrieve documents using invoke().
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+# Create embedding model
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+# Prepare documents
+documents = [
+    Document(
+        page_content="Python is used for AI development.",
+        metadata={"course": "Python"}
+    ),
+    Document(
+        page_content="Java is used for enterprise applications.",
+        metadata={"course": "Java"}
+    ),
+    Document(
+        page_content="LangChain helps build LLM applications.",
+        metadata={"course": "LangChain"}
+    ),
+    Document(
+        page_content="SQL is used for relational databases.",
+        metadata={"course": "SQL"}
+    )
+]
+
+# Create Vector Store
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day6_first_retriever"
+)
+
+# Convert Vector Store into Retriever
+retriever = vector_store.as_retriever(
+    search_type="similarity",
+    search_kwargs={"k": 2}
+)
+
+# Retrieve documents
+query = "Which technology helps build LLM applications?"
+
+results = retriever.invoke(query)
+
+print("Retriever Type:")
+print(type(retriever).__name__)
+
+print("\nQuery:", query)
+
+print("\nRetrieved Documents:")
+
+for index, doc in enumerate(results, start=1):
+    print(f"\nResult {index}")
+    print("Content:", doc.page_content)
+    print("Metadata:", doc.metadata)
+-----------------------------------------------------
+
+Program 2 — Retrieve Documents for Multiple Queries Using batch()
+Goal: Understand how a Retriever processes multiple queries.
+
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(page_content="Python is used in AI development."),
+    Document(page_content="Java is used in enterprise applications."),
+    Document(page_content="SQL manages relational databases."),
+    Document(page_content="LangChain helps build LLM applications.")
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day6_batch_demo"
+)
+
+retriever = vector_store.as_retriever(
+    search_kwargs={"k": 1}
+)
+
+queries = [
+    "Which language is useful for AI?",
+    "Which technology manages relational databases?",
+    "Which framework helps build LLM applications?"
+]
+
+# Process multiple queries
+all_results = retriever.batch(
+    queries,
+    config={"max_concurrency": 2}
+)
+
+for query, results in zip(queries, all_results):
+    print("\nQuestion:", query)
+
+    for doc in results:
+        print("Answer Document:", doc.page_content)
+
+--------------------------------------------------------
+Program 3 — MMR Retrieval: Relevance with Diversity
+Goal: Understand Maximum Marginal Relevance.
+
+Friends, suppose we ask:
+"Explain Python applications."
+A normal similarity search may return several documents discussing similar topics.
+MMR tries to balance relevance and diversity.
+
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(
+        page_content="Python is used to develop machine learning applications."
+    ),
+    Document(
+        page_content="Python is useful for building artificial intelligence models."
+    ),
+    Document(
+        page_content="Python supports AI model training and experimentation."
+    ),
+    Document(
+        page_content="Python is used for web development using Django."
+    ),
+    Document(
+        page_content="Python automates repetitive office tasks."
+    ),
+    Document(
+        page_content="Python is widely used for data analysis."
+    )
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day6_mmr_demo"
+)
+
+query = "What are the applications of Python?"
+
+# Normal similarity Retriever
+similarity_retriever = vector_store.as_retriever(
+    search_type="similarity",
+    search_kwargs={"k": 3}
+)
+
+# MMR Retriever
+mmr_retriever = vector_store.as_retriever(
+    search_type="mmr",
+    search_kwargs={
+        "k": 3,
+        "fetch_k": 6,
+        "lambda_mult": 0.3
+    }
+)
+
+similarity_results = similarity_retriever.invoke(query)
+mmr_results = mmr_retriever.invoke(query)
+
+print("NORMAL SIMILARITY RESULTS")
+
+for doc in similarity_results:
+    print("-", doc.page_content)
+
+print("\nMMR RESULTS")
+
+for doc in mmr_results:
+    print("-", doc.page_content)
+------------------------------------------------------------
+Program 4 — Similarity Score Threshold Retriever
+Goal: Retrieve documents that satisfy a minimum relevance score.
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(
+        page_content="Python is a programming language."
+    ),
+    Document(
+        page_content="Python supports automation and scripting."
+    ),
+    Document(
+        page_content="Java is used for enterprise applications."
+    ),
+    Document(
+        page_content="SQL manages relational databases."
+    )
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day6_threshold_demo"
+)
+
+retriever = vector_store.as_retriever(
+    search_type="similarity_score_threshold",
+    search_kwargs={
+        "k": 4,
+        "score_threshold": 0.7
+    }
+)
+
+query = "Explain Python programming."
+
+results = retriever.invoke(query)
+
+print("Query:", query)
+print("Documents Meeting Threshold:", len(results))
+
+for doc in results:
+    print("-", doc.page_content)
+
+if not results:
+    print("No documents satisfied the threshold.")
+------------------------------------------------------
+Program 5 — Retriever with Metadata Filtering
+Goal: Retrieve relevant documents only from a particular category.
+
+
+from dotenv import load_dotenv
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+
+load_dotenv()
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+documents = [
+    Document(
+        page_content="Python basics cover variables and loops.",
+        metadata={
+            "course": "Python",
+            "level": "Beginner"
+        }
+    ),
+    Document(
+        page_content="Python advanced topics include decorators.",
+        metadata={
+            "course": "Python",
+            "level": "Advanced"
+        }
+    ),
+    Document(
+        page_content="Java basics cover classes and objects.",
+        metadata={
+            "course": "Java",
+            "level": "Beginner"
+        }
+    ),
+    Document(
+        page_content="LangChain supports LLM application development.",
+        metadata={
+            "course": "LangChain",
+            "level": "Advanced"
+        }
+    )
+]
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day6_filter_retriever"
+)
+
+retriever = vector_store.as_retriever(
+    search_type="similarity",
+    search_kwargs={
+        "k": 3,
+        "filter": {
+            "level": "Beginner"
+        }
+    }
+)
+
+query = "Explain programming concepts."
+
+results = retriever.invoke(query)
+
+print("QUERY:", query)
+
+print("\nBEGINNER DOCUMENTS")
+
+for doc in results:
+    print("\nContent:", doc.page_content)
+    print("Metadata:", doc.metadata)
+-------------------------
+Program 6 — Complete LCEL Retriever Application
+Goal: Combine a Retriever with an LCEL Runnable pipeline.
+
+We are going to create a simple course-search application.
+
+It will:
+1.	Store course information in Chroma.
+2.	Create a Retriever.
+3.	Accept a student's question.
+4.	Retrieve relevant documents.
+5.	Format the retrieved documents.
+6.	Display the information.
+
+We will not use a chat model yet. Our goal is to understand retrieval and LCEL integration.
+
+
+from dotenv import load_dotenv
+
+from langchain_openai import OpenAIEmbeddings
+from langchain_chroma import Chroma
+from langchain_core.documents import Document
+from langchain_core.runnables import RunnableLambda
+
+load_dotenv()
+
+# ========================================
+# STEP 1 — EMBEDDING MODEL
+# ========================================
+
+embeddings = OpenAIEmbeddings(
+    model="text-embedding-3-small"
+)
+
+# ========================================
+# STEP 2 — COURSE DOCUMENTS
+# ========================================
+
+documents = [
+    Document(
+        page_content=(
+            "Python is useful for programming, "
+            "automation, AI and data science."
+        ),
+        metadata={"course": "Python"}
+    ),
+    Document(
+        page_content=(
+            "Java is widely used for enterprise "
+            "application development."
+        ),
+        metadata={"course": "Java"}
+    ),
+    Document(
+        page_content=(
+            "LangChain helps developers build "
+            "applications using Large Language Models."
+        ),
+        metadata={"course": "LangChain"}
+    ),
+    Document(
+        page_content=(
+            "SQL is used to store, query and "
+            "manage relational data."
+        ),
+        metadata={"course": "SQL"}
+    ),
+    Document(
+        page_content=(
+            "Machine learning helps computers "
+            "identify patterns from data."
+        ),
+        metadata={"course": "Machine Learning"}
+    )
+]
+
+# ========================================
+# STEP 3 — CHROMA VECTOR STORE
+# ========================================
+
+vector_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings,
+    collection_name="day6_lcel_retriever"
+)
+
+# ========================================
+# STEP 4 — RETRIEVER
+# ========================================
+
+retriever = vector_store.as_retriever(
+    search_type="similarity",
+    search_kwargs={"k": 2}
+)
+
+# ========================================
+# STEP 5 — DOCUMENT FORMATTER
+# ========================================
+
+def format_documents(docs):
+
+    if not docs:
+        return "No matching documents found."
+
+    formatted = []
+
+    for index, doc in enumerate(docs, start=1):
+
+        course = doc.metadata.get(
+            "course",
+            "Unknown"
+        )
+
+        formatted.append(
+            f"Result {index}\n"
+            f"Course: {course}\n"
+            f"Content: {doc.page_content}"
+        )
+
+    return "\n\n".join(formatted)
+
+# ========================================
+# STEP 6 — LCEL PIPELINE
+# ========================================
+
+chain = retriever | RunnableLambda(format_documents)
+
+# ========================================
+# STEP 7 — USER INTERACTION
+# ========================================
+
+while True:
+
+    question = input(
+        "\nEnter your question (exit to stop): "
+    ).strip()
+
+    if question.lower() == "exit":
+        print("Thank you.")
+        break
+
+    if not question:
+        print("Please enter a question.")
+        continue
+
+    result = chain.invoke(question)
+
+    print("\nRETRIEVED INFORMATION")
+    print("---------------------")
+    print(result)
+
+
+
+Example Input
+Enter your question (exit to stop):
+Which framework is used to develop LLM applications?
